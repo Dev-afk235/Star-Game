@@ -1,0 +1,25 @@
+{
+  "name": "Red Star Glass",
+  "short_name": "Red Star Glass",
+  "description": "Tap the tinted red glassy stars, dodge bombs, pick up hearts, and use the bot across Easy, Medium, and Hard modes.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f050b",
+  "theme_color": "#1f050b",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
