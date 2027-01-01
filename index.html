@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f050b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Red Star Glass" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <title>Red Star Glass</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #fff1f2;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(251, 113, 133, 0.34), transparent 44%),
+        radial-gradient(circle at 84% 18%, rgba(225, 29, 72, 0.30), transparent 48%),
+        radial-gradient(circle at 50% 82%, rgba(159, 18, 57, 0.34), transparent 56%),
+        radial-gradient(circle at top, #450819, #1b040b 58%, #090104);
+    }
+
+    #gameStage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      z-index: 1;
+      touch-action: manipulation;
+    }
+
+    #gameStage::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow:
+        inset 0 0 110px rgba(255, 228, 230, 0.08),
+        inset 0 -36px 80px rgba(9, 1, 4, 0.65);
+      z-index: 4;
+    }
+
+    .bg-dot {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 228, 230, 0.38);
+      pointer-events: none;
+      animation: twinkle 3.4s infinite ease-in-out alternate;
+    }
+    @keyframes twinkle {
+      from { opacity: 0.18; transform: scale(0.8); }
+      to { opacity: 0.88; transform: scale(1.28); }
+    }
+
+    /* Raised Squircle Surface */
+    .glass-raised {
+      position: relative;
+      corner-shape: squircle;
+      background:
+        linear-gradient(180deg, rgba(255, 241, 242, 0.32) 0%, rgba(190, 18, 60, 0.34) 44%, rgba(45, 6, 18, 0.72) 84%, rgba(254, 205, 211, 0.32) 100%);
+      backdrop-filter: blur(30px) saturate(190%) brightness(1.06);
+      -webkit-backdrop-filter: blur(30px) saturate(190%) brightness(1.06);
+      border-top: 1.5px solid rgba(255, 255, 255, 0.74);
+      border-left: 1.2px solid rgba(255, 228, 230, 0.46);
+      border-right: 1.2px solid rgba(255, 228, 230, 0.46);
+      border-bottom: 1.8px solid rgba(254, 205, 211, 0.72);
+      box-shadow:
+        0 24px 48px rgba(9, 1, 4, 0.82),
+        0 10px 24px rgba(244, 63, 94, 0.28),
+        0 2px 0 rgba(255, 255, 255, 0.22),
+        inset 0 2.5px 2px rgba(255, 255, 255, 0.56),
+        inset 0 -4px 10px rgba(254, 205, 211, 0.36);
+    }
+
+    .hud-bar {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      left: calc(10px + env(safe-area-inset-left));
+      right: calc(10px + env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .hud-bar > * { pointer-events: auto; }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 13px;
+      border-radius: 22px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff1f2;
+    }
+    .hud-stat { display: flex; flex-direction: column; line-height: 1.12; }
+    .hud-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.6px; color: #fda4af; font-weight: 600; }
+    .hud-value { font-size: 15px; font-weight: 800; color: #ffffff; }
+
+    .hearts {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 11px;
+      border-radius: 22px;
+    }
+    .glass-heart {
+      width: 19px;
+      height: 19px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 4px 10px rgba(244, 63, 94, 0.55));
+      transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+    }
+    .glass-heart svg { width: 100%; height: 100%; overflow: visible; }
+    .glass-heart.lost { opacity: 0.24; transform: scale(0.84); filter: grayscale(1); }
+
+    .hud-actions { display: inline-flex; align-items: center; gap: 7px; }
+    .glass-btn {
+      padding: 8px 12px;
+      border-radius: 18px;
+      corner-shape: squircle;
+      border-top: 1.4px solid rgba(255, 255, 255, 0.78);
+      border-left: 1px solid rgba(255, 228, 230, 0.5);
+      border-right: 1px solid rgba(255, 228, 230, 0.5);
+      border-bottom: 1.6px solid rgba(254, 205, 211, 0.72);
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.52) 0%, rgba(225, 29, 72, 0.88) 58%, rgba(254, 205, 211, 0.62) 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow:
+        0 10px 20px rgba(9, 1, 4, 0.65),
+        0 4px 12px rgba(225, 29, 72, 0.38),
+        inset 0 2px 1.5px rgba(255, 255, 255, 0.52),
+        inset 0 -2px 5px rgba(254, 205, 211, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .glass-btn:active {
+      transform: translateY(1px) scale(0.96);
+      box-shadow: 0 5px 12px rgba(9, 1, 4, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+    .icon-only-btn { width: 38px; height: 38px; padding: 0; justify-content: center; border-radius: 16px; }
+
+    .sf-icon {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Corner Bot Button */
+    .corner-bot-btn {
+      position: fixed;
+      right: calc(12px + env(safe-area-inset-right));
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 35;
+      padding: 11px 18px;
+      border-radius: 20px;
+      corner-shape: squircle;
+      border-top: 1.5px solid rgba(255, 255, 255, 0.8);
+      border-left: 1px solid rgba(255, 228, 230, 0.52);
+      border-right: 1px solid rgba(255, 228, 230, 0.52);
+      border-bottom: 1.8px solid rgba(254, 205, 211, 0.75);
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.52) 0%, rgba(190, 18, 60, 0.92) 60%, rgba(254, 205, 211, 0.62) 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow:
+        0 14px 28px rgba(9, 1, 4, 0.8),
+        0 0 18px rgba(244, 63, 94, 0.36),
+        inset 0 2px 1.5px rgba(255, 255, 255, 0.55),
+        inset 0 -3px 6px rgba(254, 205, 211, 0.38);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 0.14s ease;
+    }
+    .corner-bot-btn.locked {
+      background: linear-gradient(180deg, rgba(226, 232, 240, 0.30) 0%, rgba(71, 85, 105, 0.76) 60%, rgba(203, 213, 225, 0.42) 100%);
+      border-top-color: rgba(241, 245, 249, 0.65);
+      border-left-color: rgba(203, 213, 225, 0.42);
+      border-right-color: rgba(203, 213, 225, 0.42);
+      border-bottom-color: rgba(203, 213, 225, 0.58);
+      color: #e2e8f0;
+      box-shadow:
+        0 12px 24px rgba(15, 23, 42, 0.68),
+        inset 0 2px 1.5px rgba(255, 255, 255, 0.38),
+        inset 0 -2px 5px rgba(203, 213, 225, 0.28);
+    }
+    .corner-bot-btn.active {
+      background: linear-gradient(180deg, rgba(255, 241, 242, 0.62) 0%, rgba(225, 29, 72, 0.96) 60%, rgba(254, 205, 211, 0.78) 100%);
+      box-shadow:
+        0 14px 30px rgba(225, 29, 72, 0.68),
+        0 0 24px rgba(255, 228, 230, 0.5),
+        inset 0 2.5px 2px rgba(255, 255, 255, 0.72);
+    }
+    .corner-bot-btn:active { transform: translateY(1px) scale(0.95); }
+
+    /* Callout Toast */
+    .congrats-toast {
+      position: fixed;
+      top: calc(76px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px) scale(0.92);
+      z-index: 45;
+      padding: 10px 20px;
+      border-radius: 20px;
+      corner-shape: squircle;
+      background: linear-gradient(180deg, rgba(254, 240, 138, 0.44), rgba(225, 29, 72, 0.90));
+      border-top: 1.4px solid rgba(255, 255, 255, 0.88);
+      border-left: 1px solid rgba(255, 251, 235, 0.62);
+      border-right: 1px solid rgba(255, 251, 235, 0.62);
+      border-bottom: 1.6px solid rgba(254, 240, 138, 0.78);
+      color: #fffbeb;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      box-shadow:
+        0 14px 28px rgba(9, 1, 4, 0.72),
+        0 0 20px rgba(251, 191, 36, 0.48),
+        inset 0 2px 1.5px rgba(255, 255, 255, 0.62);
+      pointer-events: none;
+      opacity: 0;
+      animation: congratsPop 1.35s ease forwards;
+    }
+    @keyframes congratsPop {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(0.92); }
+      18%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.04); }
+      80%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-12px) scale(0.96); }
+    }
+
+    /* Compact 3-Line Glassy Menu */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 1, 4, 0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 60;
+    }
+    .drawer-panel {
+      position: fixed;
+      top: calc(58px + env(safe-area-inset-top));
+      right: calc(10px + env(safe-area-inset-right));
+      width: min(244px, 74vw);
+      padding: 13px;
+      border-radius: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      touch-action: pan-y;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .drawer-edge-handle {
+      width: 34px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 228, 230, 0.5);
+      margin: 0 auto 4px;
+    }
+    .drawer-item {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 18px;
+      corner-shape: squircle;
+      border-top: 1.3px solid rgba(255, 241, 242, 0.65);
+      border-left: 1px solid rgba(254, 205, 211, 0.42);
+      border-right: 1px solid rgba(254, 205, 211, 0.42);
+      border-bottom: 1.5px solid rgba(254, 205, 211, 0.58);
+      background: linear-gradient(180deg, rgba(255, 228, 230, 0.28) 0%, rgba(92, 10, 34, 0.74) 100%);
+      color: #fff1f2;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: left;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow:
+        0 8px 18px rgba(9, 1, 4, 0.55),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+    }
+    .drawer-item.primary {
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.56) 0%, rgba(225, 29, 72, 0.92) 60%, rgba(254, 205, 211, 0.68) 100%);
+      border-top-color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* Tinted Red Glassy Star */
+    .glass-star {
+      position: absolute;
+      width: var(--sz, 66px);
+      height: var(--sz, 66px);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transform: translate(-50%, -50%) scale(0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 15;
+      padding: 0;
+      animation: starPopIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+      filter: drop-shadow(0 12px 22px rgba(225, 29, 72, 0.62)) drop-shadow(0 0 14px rgba(255, 228, 230, 0.38));
+    }
+    .glass-star svg { width: 100%; height: 100%; overflow: visible; }
+    .glass-star.bonus { filter: drop-shadow(0 12px 24px rgba(251, 191, 36, 0.75)) drop-shadow(0 0 16px rgba(254, 240, 138, 0.65)); }
+    .glass-star.popped { pointer-events: none; animation: starPopOut 0.18s ease-out forwards; }
+
+    /* Smoked Black Glassy Bomb */
+    .glass-bomb {
+      position: absolute;
+      width: var(--sz, 66px);
+      height: var(--sz, 66px);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transform: translate(-50%, -50%) scale(0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 16;
+      padding: 0;
+      animation: starPopIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+      filter:
+        drop-shadow(0 14px 24px rgba(0, 0, 0, 0.92))
+        drop-shadow(0 0 14px rgba(255, 255, 255, 0.32));
+    }
+    .glass-bomb::before {
+      content: "";
+      position: absolute;
+      width: 68%;
+      height: 68%;
+      top: 23%;
+      left: 16%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.26), rgba(15, 23, 42, 0.45) 60%, rgba(2, 6, 23, 0.78));
+      backdrop-filter: blur(10px) saturate(140%);
+      -webkit-backdrop-filter: blur(10px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.45),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+    }
+    .glass-bomb svg { width: 100%; height: 100%; overflow: visible; position: relative; z-index: 1; }
+    .glass-bomb.popped { pointer-events: none; animation: starPopOut 0.18s ease-out forwards; }
+
+    /* Translucent Tinted Red Glassy Heart Pickup */
+    .glass-pickup-heart {
+      position: absolute;
+      width: var(--sz, 56px);
+      height: var(--sz, 56px);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transform: translate(-50%, -50%) scale(0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 17;
+      padding: 0;
+      animation: starPopIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+      filter:
+        drop-shadow(0 12px 24px rgba(244, 63, 94, 0.78))
+        drop-shadow(0 0 18px rgba(255, 241, 242, 0.62));
+    }
+    .glass-pickup-heart::before {
+      content: "";
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 241, 242, 0.34), rgba(244, 63, 94, 0.18));
+      backdrop-filter: blur(8px) saturate(175%);
+      -webkit-backdrop-filter: blur(8px) saturate(175%);
+      pointer-events: none;
+    }
+    .glass-pickup-heart svg { width: 100%; height: 100%; overflow: visible; position: relative; z-index: 1; }
+    .glass-pickup-heart.popped { pointer-events: none; animation: starPopOut 0.18s ease-out forwards; }
+
+    @keyframes starPopIn {
+      from { transform: translate(-50%, -50%) scale(0.15) rotate(-18deg); opacity: 0.4; }
+      to { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes starPopOut { to { transform: translate(-50%, -50%) scale(1.45) rotate(18deg); opacity: 0; } }
+
+    /* Round Shrink Ring (Stars, Bomb & Heart Pickup) */
+    .star-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid rgba(254, 205, 211, 0.65);
+      pointer-events: none;
+      animation: ringShrink var(--life, 2000ms) linear forwards;
+    }
+    .glass-bomb .star-ring { border-color: rgba(226, 232, 240, 0.58); }
+    .glass-pickup-heart .star-ring { border-color: rgba(255, 241, 242, 0.78); }
+    @keyframes ringShrink {
+      from { transform: scale(1.18); opacity: 0.85; }
+      to { transform: scale(0.45); opacity: 0.15; }
+    }
+
+    .float-plus {
+      position: fixed;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffe4e6;
+      text-shadow: 0 2px 10px rgba(225, 29, 72, 0.9);
+      pointer-events: none;
+      z-index: 25;
+      transform: translate(-50%, -50%);
+      animation: floatUp 0.65s ease-out forwards;
+    }
+    @keyframes floatUp {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      to { opacity: 0; transform: translate(-50%, -130%) scale(1.25); }
+    }
+
+    .overlay-wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+      background: rgba(15, 2, 7, 0.58);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 50;
+    }
+    .is-hidden { display: none !important; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 392px;
+      padding: 26px 20px;
+      border-radius: 38px;
+      text-align: center;
+    }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(26px, 6.8vw, 32px); line-height: 1.18; margin-bottom: 8px; color: #fff; }
+    .subtitle { font-size: 13.5px; color: #fecdd3; line-height: 1.48; margin-bottom: 16px; }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 22px;
+      corner-shape: squircle;
+      background: rgba(9, 1, 4, 0.56);
+      border: 1px solid rgba(254, 205, 211, 0.36);
+      box-shadow: inset 0 3px 8px rgba(9, 1, 4, 0.65);
+      margin-bottom: 16px;
+    }
+    .mode-btn {
+      padding: 9px 8px;
+      border-radius: 17px;
+      corner-shape: squircle;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #fecdd3;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      color: #fff;
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.52), rgba(225, 29, 72, 0.90));
+      border-top: 1.2px solid rgba(255, 255, 255, 0.8);
+      border-bottom: 1.2px solid rgba(254, 205, 211, 0.68);
+      box-shadow: 0 6px 14px rgba(9, 1, 4, 0.55), inset 0 1.5px 1px rgba(255, 255, 255, 0.5);
+    }
+
+    .replay-mode-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .replay-mode-btn {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 20px;
+      corner-shape: squircle;
+      border-top: 1.3px solid rgba(255, 241, 242, 0.65);
+      border-left: 1px solid rgba(254, 205, 211, 0.45);
+      border-right: 1px solid rgba(254, 205, 211, 0.45);
+      border-bottom: 1.5px solid rgba(254, 205, 211, 0.6);
+      background: linear-gradient(180deg, rgba(255, 228, 230, 0.28) 0%, rgba(92, 10, 34, 0.74) 100%);
+      color: #fff1f2;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 8px 18px rgba(9, 1, 4, 0.55), inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
+    }
+    .replay-mode-btn.current {
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.56) 0%, rgba(225, 29, 72, 0.92) 60%, rgba(254, 205, 211, 0.68) 100%);
+      border-top-color: rgba(255, 255, 255, 0.85);
+    }
+    .replay-mode-best { font-size: 12px; color: #ffe4e6; opacity: 0.92; }
+
+    .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .score-box {
+      padding: 13px 10px;
+      border-radius: 22px;
+      corner-shape: squircle;
+      border: 1px solid rgba(254, 205, 211, 0.36);
+      background: linear-gradient(180deg, rgba(15, 2, 7, 0.58), rgba(88, 12, 32, 0.44));
+      box-shadow:
+        inset 0 4px 10px rgba(9, 1, 4, 0.62),
+        0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .score-box .num { font-size: 28px; font-weight: 800; color: #fff; margin-top: 2px; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .btn-primary {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 20px;
+      corner-shape: squircle;
+      border-top: 1.5px solid rgba(255, 255, 255, 0.86);
+      border-left: 1.2px solid rgba(255, 228, 230, 0.55);
+      border-right: 1.2px solid rgba(255, 228, 230, 0.55);
+      border-bottom: 1.8px solid rgba(254, 205, 211, 0.78);
+      background: linear-gradient(180deg, rgba(253, 164, 175, 0.58) 0%, rgba(225, 29, 72, 0.94) 56%, rgba(254, 205, 211, 0.78) 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow:
+        0 14px 28px rgba(9, 1, 4, 0.72),
+        0 6px 18px rgba(225, 29, 72, 0.45),
+        inset 0 2.5px 2px rgba(255, 255, 255, 0.62),
+        inset 0 -3px 7px rgba(254, 205, 211, 0.42);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn-primary:active { transform: translateY(1px) scale(0.97); }
+    .btn-secondary {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 20px;
+      corner-shape: squircle;
+      border-top: 1.3px solid rgba(255, 241, 242, 0.68);
+      border-left: 1px solid rgba(254, 205, 211, 0.45);
+      border-right: 1px solid rgba(254, 205, 211, 0.45);
+      border-bottom: 1.5px solid rgba(254, 205, 211, 0.6);
+      background: linear-gradient(180deg, rgba(255, 228, 230, 0.26) 0%, rgba(69, 8, 25, 0.74) 100%);
+      color: #fff1f2;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow:
+        0 10px 22px rgba(9, 1, 4, 0.6),
+        inset 0 2px 1.5px rgba(255, 255, 255, 0.45);
+    }
+
+    .home-github-wrap { margin-top: 14px; display: flex; justify-content: center; }
+    .github-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 18px;
+      corner-shape: squircle;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff1f2;
+      text-decoration: none;
+      background: linear-gradient(180deg, rgba(255, 228, 230, 0.24) 0%, rgba(76, 5, 25, 0.72) 100%);
+      border-top: 1.2px solid rgba(255, 241, 242, 0.62);
+      border-left: 1px solid rgba(254, 205, 211, 0.42);
+      border-right: 1px solid rgba(254, 205, 211, 0.42);
+      border-bottom: 1.4px solid rgba(254, 205, 211, 0.56);
+      box-shadow: 0 8px 18px rgba(9, 1, 4, 0.55), inset 0 1.5px 1px rgba(255, 255, 255, 0.38);
+    }
+
+    .miss-flash { animation: missBg 0.28s ease-out; }
+    @keyframes missBg {
+      0% { box-shadow: inset 0 0 90px rgba(225, 29, 72, 0.85); }
+      100% { box-shadow: inset 0 0 0 rgba(225, 29, 72, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="gameStage"></div>
+
+  <div class="hud-bar">
+    <div class="hud-pill glass-raised">
+      <div class="hud-stat">
+        <span class="hud-label" id="hudModeLabel">Easy</span>
+        <span class="hud-value" id="hudScore">0</span>
+      </div>
+      <div style="width:1px;height:24px;background:rgba(254,205,211,0.3);"></div>
+      <div class="hud-stat">
+        <span class="hud-label">Best</span>
+        <span class="hud-value" id="hudBest">0</span>
+      </div>
+    </div>
+
+    <div class="hearts glass-raised" aria-label="Lives">
+      <span class="glass-heart" id="heart0"></span>
+      <span class="glass-heart" id="heart1"></span>
+      <span class="glass-heart" id="heart2"></span>
+    </div>
+
+    <div class="hud-actions">
+      <button type="button" class="glass-btn" id="musicToggleBtn" onclick="toggleMusic()">
+        <svg class="sf-icon" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        Play
+      </button>
+      <button type="button" class="glass-btn icon-only-btn" aria-label="Menu" onclick="openDrawer()">
+        <svg class="sf-icon" viewBox="0 0 24 24">
+          <line x1="4" y1="6" x2="20" y2="6"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="18" x2="20" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Corner Bot Button -->
+  <button type="button" class="corner-bot-btn locked" id="cornerBotBtn" onclick="toggleBot()">Bot</button>
+
+  <!-- Main Screen Modal -->
+  <div id="overlay" class="overlay-wrap">
+    <div class="modal-card glass-raised">
+      <h1 id="modalTitle">Red Star Glass</h1>
+      <p class="subtitle" id="modalSubtitle">Tap the tinted red glassy stars anywhere on screen.</p>
+
+      <div class="mode-switch" id="modeSwitch" role="group" aria-label="Difficulty Mode">
+        <button type="button" class="mode-btn active" id="modeEasy" onclick="setMode('easy')">Easy</button>
+        <button type="button" class="mode-btn" id="modeMedium" onclick="setMode('medium')">Medium</button>
+        <button type="button" class="mode-btn" id="modeHard" onclick="setMode('hard')">Hard</button>
+      </div>
+
+      <div class="score-grid">
+        <div class="score-box">
+          <div class="hud-label">Score</div>
+          <div class="num" id="modalScore">0</div>
+        </div>
+        <div class="score-box">
+          <div class="hud-label">High Score</div>
+          <div class="num" id="modalBest">0</div>
+        </div>
+      </div>
+
+      <div id="overlayActions">
+        <button type="button" class="btn-primary" id="mainActionBtn" onclick="onMainAction()">Play</button>
+      </div>
+
+      <div class="home-github-wrap" id="homeGithubWrap">
+        <a class="github-pill" href="https://github.com/Dev-afk235/Star-Game" target="_blank" rel="noopener noreferrer">
+          <svg class="sf-icon" style="color:#fde047;fill:#fde047;" viewBox="0 0 24 24">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          Give us a star on GitHub
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Replay Mode Picker -->
+  <div id="replayModeOverlay" class="overlay-wrap is-hidden">
+    <div class="modal-card glass-raised">
+      <h1>Choose Mode</h1>
+      <p class="subtitle">Which mode do you want to replay in?</p>
+      <div class="replay-mode-list">
+        <button type="button" class="replay-mode-btn" id="replayEasyBtn" onclick="replayInMode('easy')">
+          <span>Easy</span><span class="replay-mode-best" id="replayEasyBest">Best 0</span>
+        </button>
+        <button type="button" class="replay-mode-btn" id="replayMediumBtn" onclick="replayInMode('medium')">
+          <span>Medium</span><span class="replay-mode-best" id="replayMediumBest">Best 0</span>
+        </button>
+        <button type="button" class="replay-mode-btn" id="replayHardBtn" onclick="replayInMode('hard')">
+          <span>Hard</span><span class="replay-mode-best" id="replayHardBest">Best 0</span>
+        </button>
+      </div>
+      <button type="button" class="btn-secondary" onclick="cancelReplayPicker()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Compact 3-Line Glassy Menu -->
+  <div id="drawerBackdrop" class="drawer-backdrop is-hidden" onclick="closeDrawerOnBackdrop(event)">
+    <aside id="drawerPanel" class="drawer-panel glass-raised" aria-label="Game Menu">
+      <div class="drawer-edge-handle" aria-hidden="true"></div>
+      <button type="button" class="drawer-item primary" onclick="startGame()">Play</button>
+      <button type="button" class="drawer-item" id="drawerResumeBtn" onclick="drawerResume()">Resume</button>
+      <button type="button" class="drawer-item" onclick="openReplayPicker()">Replay</button>
+      <button type="button" class="drawer-item" onclick="requestExit()">Exit</button>
+      <a class="drawer-item" href="https://github.com/Dev-afk235/Star-Game" target="_blank" rel="noopener noreferrer">
+        <svg class="sf-icon" style="color:#fde047;fill:#fde047;" viewBox="0 0 24 24">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        Give us a star on GitHub
+      </a>
+    </aside>
+  </div>
+
+  <!-- Exit Confirmation -->
+  <div id="closeConfirmOverlay" class="overlay-wrap is-hidden">
+    <div class="modal-card glass-raised">
+      <h1>Close Game?</h1>
+      <p class="subtitle">Do you really want to close Red Star Glass?</p>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" onclick="cancelExit()">Stay</button>
+        <button type="button" class="btn-primary" onclick="confirmExit()">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BOT_CAP_PER_TURN = 100;
+    const BOT_SAFE_DELAY = { easy: 250, medium: 210, hard: 175 };
+    const BOT_SLOW_START_MS = 10000;
+    const BOT_SLOW_START_MULT = 2.2;
+    const POST_BOT_SLOW_MS = 60000;
+    const POST_BOT_SPAWN_MULT = 1.85;
+
+    const MILESTONE_CALLOUTS = {
+      100: "Superb!",
+      150: "Awesome!",
+      200: "Congratulations!",
+      500: "Legendary!"
+    };
+    const SPEED_CALLOUTS = ["Lightning Fast!", "Speed Demon!", "On Fire!"];
+    const HIT_WINDOW_MS = 2800;
+    const SPEED_HIT_THRESHOLD = 6;
+    const CALLOUT_COOLDOWN_MS = 7000;
+
+    const MODE_CONFIG = {
+      easy:   { label: "Easy",   baseDelay: 1350, minDelay: 560, delayStep: 5, baseLife: 2700, minLife: 1350, lifeStep: 6, baseSize: 78, minSize: 56, bonusChance: 0.16, bombChance: 0.10, heartChance: 0.03 },
+      medium: { label: "Medium", baseDelay: 1050, minDelay: 400, delayStep: 6, baseLife: 2100, minLife: 980,  lifeStep: 7, baseSize: 68, minSize: 48, bonusChance: 0.14, bombChance: 0.12, heartChance: 0.025 },
+      hard:   { label: "Hard",   baseDelay: 760,  minDelay: 270, delayStep: 7, baseLife: 1550, minLife: 720,  lifeStep: 8, baseSize: 58, minSize: 40, bonusChance: 0.12, bombChance: 0.14, heartChance: 0.02 }
+    };
+
+    const stage = document.getElementById("gameStage");
+    const overlay = document.getElementById("overlay");
+    const overlayActions = document.getElementById("overlayActions");
+    const replayModeOverlay = document.getElementById("replayModeOverlay");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const drawerPanel = document.getElementById("drawerPanel");
+    const closeConfirmOverlay = document.getElementById("closeConfirmOverlay");
+    const cornerBotBtn = document.getElementById("cornerBotBtn");
+
+    let currentMode = "easy";
+    let screenState = "home";
+    let wasPlayingBeforeDrawer = false;
+
+    let score = 0;
+    let lives = 3;
+    let spawnTimer = null;
+    let botTimer = null;
+    let starCounter = 0;
+    let lastMilestoneCalled = 0;
+    let recentHitTimes = [];
+    let lastCalloutAt = 0;
+
+    let botActive = false;
+    let botStartedAt = 0;
+    let botCooldownUntil = 0;
+    let botPointsUsed = 0;
+    let humanPointsInBlock = 0;
+    let botBlockUnlocked = false;
+
+    function bestKey(mode) { return "red_star_glass_best_" + mode; }
+    function getBest(mode) { return Number(localStorage.getItem(bestKey(mode))) || 0; }
+    function setBest(mode, val) { localStorage.setItem(bestKey(mode), String(val)); }
+
+    function syncBotButton() {
+      const isUnlocked = botActive || botBlockUnlocked || humanPointsInBlock >= BOT_CAP_PER_TURN;
+      cornerBotBtn.classList.toggle("active", botActive);
+      cornerBotBtn.classList.toggle("locked", !isUnlocked);
+      cornerBotBtn.textContent = "Bot";
+    }
+
+    function deactivateBot(triggerPostCooldown = true) {
+      const wasActive = botActive;
+      botActive = false;
+      botStartedAt = 0;
+      stopBotLoop();
+      if (wasActive && triggerPostCooldown && screenState === "playing") {
+        botCooldownUntil = Date.now() + POST_BOT_SLOW_MS;
+      }
+      syncBotButton();
+    }
+
+    function toggleBot() {
+      if (botActive) {
+        deactivateBot(true);
+        return;
+      }
+      if (!botBlockUnlocked && humanPointsInBlock < BOT_CAP_PER_TURN) return;
+      botActive = true;
+      botStartedAt = Date.now();
+      botCooldownUntil = 0;
+      botPointsUsed = 0;
+      botBlockUnlocked = false;
+      syncBotButton();
+      if (screenState === "playing") scheduleBotTick();
+    }
+
+    function showCongratsToast(customText, bypassCooldown = false) {
+      const now = Date.now();
+      if (!bypassCooldown && now - lastCalloutAt < CALLOUT_COOLDOWN_MS) return;
+      lastCalloutAt = now;
+      const el = document.createElement("div");
+      el.className = "congrats-toast";
+      el.textContent = customText;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1400);
+    }
+
+    function checkScoreAndSpeedCallouts() {
+      const milestones = [100, 150, 200, 500];
+      let matched = null;
+      for (const m of milestones) {
+        if (score >= m && lastMilestoneCalled < m) {
+          matched = m;
+        }
+      }
+      if (score >= 500) {
+        const block500 = Math.floor(score / 500) * 500;
+        if (block500 > lastMilestoneCalled) matched = block500;
+      }
+      if (matched !== null) {
+        lastMilestoneCalled = matched;
+        const text = MILESTONE_CALLOUTS[matched] || "Congratulations!";
+        showCongratsToast(text, true);
+        return;
+      }
+
+      const now = Date.now();
+      recentHitTimes = recentHitTimes.filter((t) => now - t <= HIT_WINDOW_MS);
+      if (recentHitTimes.length >= SPEED_HIT_THRESHOLD) {
+        recentHitTimes = [];
+        const text = SPEED_CALLOUTS[Math.floor(Math.random() * SPEED_CALLOUTS.length)];
+        showCongratsToast(text, false);
+      }
+    }
+
+    function renderGlassyHearts() {
+      for (let i = 0; i < 3; i++) {
+        const el = document.getElementById("heart" + i);
+        el.classList.toggle("lost", i >= lives);
+        el.innerHTML = `
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <linearGradient id="hg${i}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="rgba(255,241,242,0.96)" />
+                <stop offset="45%" stop-color="rgba(244,63,94,0.92)" />
+                <stop offset="100%" stop-color="rgba(136,19,55,0.96)" />
+              </linearGradient>
+            </defs>
+            <path d="M50 86 C50 86 12 58 12 33 C12 20 22 12 34 12 C42 12 47 17 50 23 C53 17 58 12 66 12 C78 12 88 20 88 33 C88 58 50 86 50 86 Z"
+                  fill="url(#hg${i})" stroke="rgba(255,241,242,0.92)" stroke-width="4" stroke-linejoin="round" />
+            <ellipse cx="33" cy="28" rx="9" ry="5" transform="rotate(-24 33 28)" fill="rgba(255,255,255,0.65)" />
+          </svg>
+        `;
+      }
+    }
+
+    function setMode(mode) {
+      if (!MODE_CONFIG[mode]) return;
+      currentMode = mode;
+      document.getElementById("modeEasy").classList.toggle("active", mode === "easy");
+      document.getElementById("modeMedium").classList.toggle("active", mode === "medium");
+      document.getElementById("modeHard").classList.toggle("active", mode === "hard");
+      document.getElementById("hudModeLabel").textContent = MODE_CONFIG[mode].label;
+      updateHud();
+    }
+
+    function initBgDots() {
+      for (let i = 0; i < 28; i++) {
+        const dot = document.createElement("div");
+        dot.className = "bg-dot";
+        const size = 2 + Math.random() * 3.5;
+        dot.style.width = size + "px";
+        dot.style.height = size + "px";
+        dot.style.left = Math.random() * 100 + "%";
+        dot.style.top = Math.random() * 100 + "%";
+        dot.style.animationDelay = (Math.random() * 3) + "s";
+        stage.appendChild(dot);
+      }
+    }
+
+    function updateHud() {
+      const best = getBest(currentMode);
+      document.getElementById("hudScore").textContent = score;
+      document.getElementById("hudBest").textContent = best;
+      document.getElementById("modalScore").textContent = score;
+      document.getElementById("modalBest").textContent = best;
+      renderGlassyHearts();
+      syncBotButton();
+      const canResume = (screenState === "paused" || wasPlayingBeforeDrawer);
+      document.getElementById("drawerResumeBtn").disabled = !canResume;
+      document.getElementById("drawerResumeBtn").style.opacity = canResume ? "1" : "0.45";
+    }
+
+    function createStarSVG(isBonus) {
+      const id = "g" + (++starCounter);
+      const stops = isBonus
+        ? `<stop offset="0%" stop-color="rgba(255,251,235,0.96)"/><stop offset="45%" stop-color="rgba(251,191,36,0.90)"/><stop offset="100%" stop-color="rgba(225,29,72,0.90)"/>`
+        : `<stop offset="0%" stop-color="rgba(255,228,230,0.96)"/><stop offset="42%" stop-color="rgba(244,63,94,0.88)"/><stop offset="100%" stop-color="rgba(136,19,55,0.92)"/>`;
+      return `
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs><linearGradient id="${id}" x1="0%" y1="0%" x2="0%" y2="100%">${stops}</linearGradient></defs>
+          <path d="M50 6 L61 36 L94 36 L67 56 L77 88 L50 69 L23 88 L33 56 L6 36 L39 36 Z"
+                fill="url(#${id})" stroke="rgba(255,241,242,0.92)" stroke-width="3" stroke-linejoin="round" />
+          <path d="M50 14 L57 35 L78 36" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function createBombSVG() {
+      const id = "bg" + (++starCounter);
+      const rimId = "br" + starCounter;
+      return `
+        <svg viewBox="0 0 104 104" aria-hidden="true">
+          <defs>
+            <radialGradient id="${id}" cx="34%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.42)"/>
+              <stop offset="36%" stop-color="rgba(30,41,59,0.58)"/>
+              <stop offset="76%" stop-color="rgba(9,11,16,0.78)"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,0.24)"/>
+            </radialGradient>
+            <linearGradient id="${rimId}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.88)"/>
+              <stop offset="50%" stop-color="rgba(148,163,184,0.42)"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,0.68)"/>
+            </linearGradient>
+          </defs>
+          <path d="M62 24 L79 11" stroke="rgba(226,232,240,0.88)" stroke-width="4.6" stroke-linecap="round"/>
+          <circle cx="81" cy="10" r="6" fill="#fb923c" stroke="#fef08a" stroke-width="1.5"/>
+          <rect x="44" y="21" width="16" height="10" rx="3.5" fill="rgba(51,65,85,0.72)" stroke="rgba(255,255,255,0.65)" stroke-width="1.8"/>
+          <circle cx="52" cy="59" r="34" fill="url(#${id})" stroke="url(#${rimId})" stroke-width="2.6"/>
+          <ellipse cx="38" cy="43" rx="12" ry="5.5" transform="rotate(-28 38 43)" fill="rgba(255,255,255,0.55)"/>
+          <path d="M29 73 A27 27 0 0 0 74 74" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function createPickupHeartSVG() {
+      const id = "hp" + (++starCounter);
+      const rimId = "hpr" + starCounter;
+      return `
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="${id}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="rgba(255,241,242,0.82)"/>
+              <stop offset="44%" stop-color="rgba(251,113,133,0.64)"/>
+              <stop offset="82%" stop-color="rgba(225,29,72,0.72)"/>
+              <stop offset="100%" stop-color="rgba(254,205,211,0.78)"/>
+            </linearGradient>
+            <linearGradient id="${rimId}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.96)"/>
+              <stop offset="55%" stop-color="rgba(254,205,211,0.55)"/>
+              <stop offset="100%" stop-color="rgba(255,241,242,0.92)"/>
+            </linearGradient>
+          </defs>
+          <path d="M50 86 C50 86 12 58 12 33 C12 20 22 12 34 12 C42 12 47 17 50 23 C53 17 58 12 66 12 C78 12 88 20 88 33 C88 58 50 86 50 86 Z"
+                fill="url(#${id})" stroke="url(#${rimId})" stroke-width="3.6" stroke-linejoin="round"/>
+          <ellipse cx="34" cy="29" rx="10" ry="5" transform="rotate(-22 34 29)" fill="rgba(255,255,255,0.78)"/>
+          <path d="M30 58 Q50 74 70 58" fill="none" stroke="rgba(255,241,242,0.42)" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function showFloatPlus(x, y, text) {
+      const el = document.createElement("div");
+      el.className = "float-plus";
+      el.textContent = text;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 650);
+    }
+
+    function clearActiveStars() { stage.querySelectorAll(".glass-star, .glass-bomb, .glass-pickup-heart").forEach(el => el.remove()); }
+    function getDifficultyFactor() { return Math.min(120, score); }
+    function getSpawnDelay() {
+      const cfg = MODE_CONFIG[currentMode];
+      let delay = Math.max(cfg.minDelay, cfg.baseDelay - getDifficultyFactor() * cfg.delayStep);
+      if (!botActive && Date.now() < botCooldownUntil) {
+        delay = Math.round(delay * POST_BOT_SPAWN_MULT);
+      }
+      return delay;
+    }
+    function getStarLife() {
+      const cfg = MODE_CONFIG[currentMode];
+      return Math.max(cfg.minLife, cfg.baseLife - getDifficultyFactor() * cfg.lifeStep);
+    }
+
+    function awardStarHit(btn, x, y, isBonus, byBot) {
+      const rawPts = isBonus ? 3 : 1;
+      let gained = rawPts;
+
+      if (byBot) {
+        const left = Math.max(0, BOT_CAP_PER_TURN - botPointsUsed);
+        gained = Math.min(rawPts, left);
+        botPointsUsed += gained;
+      } else {
+        humanPointsInBlock += rawPts;
+        if (humanPointsInBlock >= BOT_CAP_PER_TURN) {
+          botBlockUnlocked = true;
+          humanPointsInBlock = 0;
+        }
+        recentHitTimes.push(Date.now());
+      }
+
+      if (gained > 0) {
+        score += gained;
+        if (score > getBest(currentMode)) setBest(currentMode, score);
+        checkScoreAndSpeedCallouts();
+        updateHud();
+        showFloatPlus(x, y, "+" + gained);
+      }
+
+      playPopTone(isBonus);
+      btn.classList.add("popped");
+      setTimeout(() => btn.remove(), 180);
+
+      if (byBot && botPointsUsed >= BOT_CAP_PER_TURN) {
+        deactivateBot(true);
+      }
+    }
+
+    function spawnBomb(x, y, lifeMs) {
+      const sz = 66;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "glass-bomb";
+      btn.style.left = x + "px";
+      btn.style.top = y + "px";
+      btn.style.setProperty("--sz", sz + "px");
+      btn.style.setProperty("--life", lifeMs + "ms");
+      btn.innerHTML = `<span class="star-ring"></span>${createBombSVG()}`;
+
+      let resolved = false;
+      const expireTimer = setTimeout(() => {
+        if (resolved || screenState !== "playing") return;
+        resolved = true;
+        btn.remove();
+      }, lifeMs);
+
+      btn.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (resolved || screenState !== "playing") return;
+        resolved = true;
+        clearTimeout(expireTimer);
+        btn.classList.add("popped");
+        setTimeout(() => btn.remove(), 180);
+        handleMiss();
+      });
+
+      stage.appendChild(btn);
+    }
+
+    function spawnPickupHeart(x, y, lifeMs) {
+      const sz = 56;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "glass-pickup-heart";
+      btn.style.left = x + "px";
+      btn.style.top = y + "px";
+      btn.style.setProperty("--sz", sz + "px");
+      btn.style.setProperty("--life", lifeMs + "ms");
+      btn.innerHTML = `<span class="star-ring"></span>${createPickupHeartSVG()}`;
+
+      let resolved = false;
+      const expireTimer = setTimeout(() => {
+        if (resolved || screenState !== "playing") return;
+        resolved = true;
+        btn.remove();
+      }, lifeMs);
+
+      btn.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (resolved || screenState !== "playing") return;
+        resolved = true;
+        clearTimeout(expireTimer);
+        btn.classList.add("popped");
+        setTimeout(() => btn.remove(), 180);
+
+        if (lives < 3) {
+          lives += 1;
+          updateHud();
+          showFloatPlus(x, y, "♥");
+        }
+        playPopTone(true);
+      });
+
+      stage.appendChild(btn);
+    }
+
+    function spawnStar() {
+      if (screenState !== "playing") return;
+      const cfg = MODE_CONFIG[currentMode];
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const sz = Math.max(cfg.minSize, cfg.baseSize - getDifficultyFactor() * 0.16);
+      const padX = sz * 0.72;
+      const topSafe = 86;
+      const botSafe = 74 + sz * 0.5;
+      const x = padX + Math.random() * Math.max(36, w - padX * 2);
+      const y = topSafe + Math.random() * Math.max(56, h - topSafe - botSafe);
+      const lifeMs = getStarLife();
+
+      const roll = Math.random();
+      if (roll < cfg.bombChance) {
+        spawnBomb(x, y, lifeMs);
+        spawnTimer = setTimeout(spawnStar, getSpawnDelay());
+        return;
+      }
+      if (roll < cfg.bombChance + cfg.heartChance) {
+        spawnPickupHeart(x, y, lifeMs);
+        spawnTimer = setTimeout(spawnStar, getSpawnDelay());
+        if (botActive) scheduleBotTick();
+        return;
+      }
+
+      const isBonus = Math.random() < cfg.bonusChance;
+      const starSz = isBonus ? Math.max(46, cfg.baseSize - 8) : sz;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "glass-star" + (isBonus ? " bonus" : "");
+      btn.style.left = x + "px";
+      btn.style.top = y + "px";
+      btn.style.setProperty("--sz", starSz + "px");
+      btn.style.setProperty("--life", lifeMs + "ms");
+      btn.innerHTML = `<span class="star-ring"></span>${createStarSVG(isBonus)}`;
+
+      let resolved = false;
+      const missTimer = setTimeout(() => {
+        if (resolved || screenState !== "playing") return;
+        resolved = true;
+        btn.remove();
+        handleMiss();
+      }, lifeMs);
+
+      btn.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (resolved || screenState !== "playing") return;
+        resolved = true;
+        clearTimeout(missTimer);
+        awardStarHit(btn, x, y, isBonus, Boolean(e.isBot));
+      });
+
+      stage.appendChild(btn);
+      spawnTimer = setTimeout(spawnStar, getSpawnDelay());
+      if (botActive) scheduleBotTick();
+    }
+
+    function stopBotLoop() { clearTimeout(botTimer); botTimer = null; }
+    function getMostUrgentHeart() {
+      if (lives >= 3) return null;
+      const hearts = [...stage.querySelectorAll(".glass-pickup-heart:not(.popped)")];
+      if (!hearts.length) return null;
+      hearts.sort((a, b) => (parseFloat(a.style.getPropertyValue("--life")) || 9999) - (parseFloat(b.style.getPropertyValue("--life")) || 9999));
+      return hearts[0];
+    }
+    function getMostUrgentStar() {
+      const stars = [...stage.querySelectorAll(".glass-star:not(.popped)")];
+      if (!stars.length) return null;
+      stars.sort((a, b) => (parseFloat(a.style.getPropertyValue("--life")) || 9999) - (parseFloat(b.style.getPropertyValue("--life")) || 9999));
+      return stars[0];
+    }
+    function getBotTickDelay() {
+      const base = BOT_SAFE_DELAY[currentMode] || 220;
+      if (botStartedAt && Date.now() - botStartedAt < BOT_SLOW_START_MS) {
+        return Math.round(base * BOT_SLOW_START_MULT);
+      }
+      return base;
+    }
+    function scheduleBotTick() {
+      stopBotLoop();
+      if (!botActive || screenState !== "playing" || botPointsUsed >= BOT_CAP_PER_TURN) return;
+      botTimer = setTimeout(() => {
+        if (!botActive || screenState !== "playing") return;
+        const targetHeart = getMostUrgentHeart();
+        const targetStar = getMostUrgentStar();
+        const target = targetHeart || targetStar;
+        if (target) {
+          const ev = new PointerEvent("pointerdown", { bubbles: true });
+          Object.defineProperty(ev, "isBot", { value: true });
+          target.dispatchEvent(ev);
+        }
+        if (botActive && screenState === "playing" && botPointsUsed < BOT_CAP_PER_TURN) scheduleBotTick();
+      }, getBotTickDelay());
+    }
+
+    function handleMiss() {
+      lives = Math.max(0, lives - 1);
+      updateHud();
+      playMissTone();
+      stage.classList.remove("miss-flash");
+      void stage.offsetWidth;
+      stage.classList.add("miss-flash");
+      if (lives <= 0) endGame();
+    }
+
+    function showHomeModal() {
+      deactivateBot(false);
+      botCooldownUntil = 0;
+      botPointsUsed = 0;
+      humanPointsInBlock = 0;
+      botBlockUnlocked = false;
+      lastMilestoneCalled = 0;
+      recentHitTimes = [];
+      lastCalloutAt = 0;
+      screenState = "home";
+      wasPlayingBeforeDrawer = false;
+      score = 0;
+      lives = 3;
+      document.getElementById("modalTitle").textContent = "Red Star Glass";
+      document.getElementById("modalSubtitle").textContent = "Tap the tinted red glassy stars anywhere on screen.";
+      overlayActions.innerHTML = `<button type="button" class="btn-primary" id="mainActionBtn" onclick="onMainAction()">Play</button>`;
+      document.getElementById("modeSwitch").classList.remove("is-hidden");
+      document.getElementById("homeGithubWrap").classList.remove("is-hidden");
+      updateHud();
+      overlay.classList.remove("is-hidden");
+    }
+
+    function startGame() {
+      deactivateBot(false);
+      botCooldownUntil = 0;
+      clearTimeout(spawnTimer);
+      clearActiveStars();
+      score = 0;
+      lives = 3;
+      botPointsUsed = 0;
+      humanPointsInBlock = 0;
+      botBlockUnlocked = false;
+      lastMilestoneCalled = 0;
+      recentHitTimes = [];
+      lastCalloutAt = 0;
+      screenState = "playing";
+      wasPlayingBeforeDrawer = false;
+      updateHud();
+      overlay.classList.add("is-hidden");
+      replayModeOverlay.classList.add("is-hidden");
+      closeDrawer(false);
+      closeConfirmOverlay.classList.add("is-hidden");
+      autoStartMusic();
+      spawnStar();
+    }
+
+    function onMainAction() {
+      autoStartMusic();
+      startGame();
+    }
+
+    function endGame() {
+      deactivateBot(false);
+      botCooldownUntil = 0;
+      screenState = "gameover";
+      wasPlayingBeforeDrawer = false;
+      clearTimeout(spawnTimer);
+      clearActiveStars();
+      const best = getBest(currentMode);
+      document.getElementById("modalTitle").textContent = score >= best && score > 0 ? "New High Score!" : "Game Over";
+      document.getElementById("modalSubtitle").textContent = `${MODE_CONFIG[currentMode].label} • All 3 hearts are lost.`;
+      overlayActions.innerHTML = `
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" onclick="showHomeModal()">Home</button>
+          <button type="button" class="btn-primary" id="mainActionBtn" onclick="onMainAction()">Play Again</button>
+        </div>
+      `;
+      document.getElementById("modeSwitch").classList.add("is-hidden");
+      document.getElementById("homeGithubWrap").classList.add("is-hidden");
+      updateHud();
+      overlay.classList.remove("is-hidden");
+    }
+
+    function openDrawer() {
+      wasPlayingBeforeDrawer = (screenState === "playing");
+      stopBotLoop();
+      if (screenState === "playing") {
+        screenState = "paused";
+        clearTimeout(spawnTimer);
+        clearActiveStars();
+      }
+      drawerPanel.style.transform = "";
+      drawerPanel.style.opacity = "";
+      updateHud();
+      drawerBackdrop.classList.remove("is-hidden");
+    }
+
+    function closeDrawer(resumeIfNeeded = false) {
+      drawerBackdrop.classList.add("is-hidden");
+      drawerPanel.style.transform = "";
+      drawerPanel.style.opacity = "";
+      if (resumeIfNeeded && wasPlayingBeforeDrawer) {
+        wasPlayingBeforeDrawer = false;
+        overlay.classList.add("is-hidden");
+        screenState = "playing";
+        autoStartMusic();
+        spawnStar();
+        if (botActive) scheduleBotTick();
+      }
+    }
+
+    function closeDrawerOnBackdrop(e) { if (e.target === drawerBackdrop) closeDrawer(true); }
+
+    let swipeStartX = 0, swipeDeltaX = 0, isSwipingDrawer = false;
+    drawerPanel.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("a, button")) return;
+      isSwipingDrawer = true;
+      swipeStartX = e.clientX;
+      swipeDeltaX = 0;
+      drawerPanel.style.transition = "none";
+      drawerPanel.setPointerCapture(e.pointerId);
+    });
+    drawerPanel.addEventListener("pointermove", (e) => {
+      if (!isSwipingDrawer) return;
+      swipeDeltaX = Math.max(0, e.clientX - swipeStartX);
+      drawerPanel.style.transform = `translateX(${swipeDeltaX}px)`;
+      drawerPanel.style.opacity = String(Math.max(0.25, 1 - swipeDeltaX / 180));
+    });
+    function finishDrawerSwipe() {
+      if (!isSwipingDrawer) return;
+      isSwipingDrawer = false;
+      drawerPanel.style.transition = "";
+      if (swipeDeltaX > 65) closeDrawer(true);
+      else { drawerPanel.style.transform = ""; drawerPanel.style.opacity = ""; }
+    }
+    drawerPanel.addEventListener("pointerup", finishDrawerSwipe);
+    drawerPanel.addEventListener("pointercancel", finishDrawerSwipe);
+
+    function drawerResume() {
+      if (screenState !== "paused" && !wasPlayingBeforeDrawer) return;
+      closeDrawer(true);
+    }
+
+    function openReplayPicker() {
+      closeDrawer(false);
+      ["easy", "medium", "hard"].forEach((m) => {
+        const btn = document.getElementById("replay" + m[0].toUpperCase() + m.slice(1) + "Btn");
+        const bestEl = document.getElementById("replay" + m[0].toUpperCase() + m.slice(1) + "Best");
+        btn.classList.toggle("current", m === currentMode);
+        bestEl.textContent = "Best " + getBest(m);
+      });
+      replayModeOverlay.classList.remove("is-hidden");
+    }
+    function cancelReplayPicker() {
+      replayModeOverlay.classList.add("is-hidden");
+      if (wasPlayingBeforeDrawer) {
+        wasPlayingBeforeDrawer = false;
+        overlay.classList.add("is-hidden");
+        screenState = "playing";
+        autoStartMusic();
+        spawnStar();
+        if (botActive) scheduleBotTick();
+      }
+    }
+    function replayInMode(mode) { setMode(mode); startGame(); }
+
+    function armBackGuard() { try { history.pushState({ guard: true }, "", window.location.href); } catch {} }
+    function requestExit() {
+      closeDrawer(false);
+      stopBotLoop();
+      if (screenState === "playing") {
+        screenState = "paused";
+        clearTimeout(spawnTimer);
+        clearActiveStars();
+      }
+      closeConfirmOverlay.classList.remove("is-hidden");
+    }
+    function cancelExit() { closeConfirmOverlay.classList.add("is-hidden"); armBackGuard(); }
+    function confirmExit() {
+      closeConfirmOverlay.classList.add("is-hidden");
+      stopMusic(true);
+      try { window.close(); } catch {}
+      showHomeModal();
+    }
+
+    window.addEventListener("popstate", () => {
+      if (!replayModeOverlay.classList.contains("is-hidden")) { cancelReplayPicker(); armBackGuard(); return; }
+      if (!drawerBackdrop.classList.contains("is-hidden")) { closeDrawer(true); armBackGuard(); return; }
+      if (!closeConfirmOverlay.classList.contains("is-hidden")) { cancelExit(); return; }
+      requestExit();
+      armBackGuard();
+    });
+
+    /* Continuous Loop Music Engine */
+    let audioCtx = null, isPlaying = false, userPaused = false, noteTimer = null, step = 0;
+    const scale = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0];
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+    function setMusicUI(playing) {
+      document.getElementById("musicToggleBtn").innerHTML = playing
+        ? `<svg class="sf-icon" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Pause`
+        : `<svg class="sf-icon" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>Play`;
+    }
+    function startMusic() {
+      ensureAudio();
+      if (isPlaying) return;
+      isPlaying = true;
+      userPaused = false;
+      setMusicUI(true);
+      noteTimer = setInterval(() => {
+        if (!isPlaying) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(scale[(step * 2 + (step % 3)) % scale.length], now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.46);
+        step++;
+      }, 460);
+    }
+    function stopMusic(byUser = false) {
+      isPlaying = false;
+      clearInterval(noteTimer);
+      setMusicUI(false);
+      if (byUser) userPaused = true;
+    }
+    function autoStartMusic() { if (!userPaused && !isPlaying) startMusic(); }
+    function toggleMusic() { if (isPlaying) stopMusic(true); else startMusic(); }
+
+    document.addEventListener("pointerdown", () => {
+      if (screenState === "home") autoStartMusic();
+    }, { once: true });
+
+    function playPopTone(isBonus) {
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(isBonus ? 660 : 520, now);
+        osc.frequency.exponentialRampToValueAtTime(isBonus ? 980 : 760, now + 0.12);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } catch {}
+    }
+    function playMissTone() {
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.22);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } catch {}
+    }
+
+    initBgDots();
+    setMode("easy");
+    showHomeModal();
+    armBackGuard();
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
