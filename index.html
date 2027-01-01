@@ -731,7 +731,7 @@
   </div>
 
   <!-- Install / Download Pop-up (shown whenever not already installed) -->
-  <div id="installOverlay" class="overlay-wrap is-hidden">
+  <div id="installOverlay" class="overlay-wrap is-hidden" onclick="closeInstallOnBackdrop(event)">
     <div class="modal-card glass-raised">
       <div class="home-icon-badge">
         <img src="./icon.png" alt="Red Star Glass Icon" />
@@ -900,6 +900,10 @@
     function dismissInstallPopup() {
       installDismissedThisSession = true;
       installOverlay.classList.add("is-hidden");
+    }
+
+    function closeInstallOnBackdrop(e) {
+      if (e.target === installOverlay) dismissInstallPopup();
     }
 
     async function triggerInstall() {
