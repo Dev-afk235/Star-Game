@@ -730,7 +730,7 @@
     </div>
   </div>
 
-  <!-- Install / Download Pop-up (shown only when not already installed) -->
+  <!-- Install / Download Pop-up (shown whenever not already installed) -->
   <div id="installOverlay" class="overlay-wrap is-hidden">
     <div class="modal-card glass-raised">
       <div class="home-icon-badge">
@@ -866,11 +866,7 @@
       return isIOS && isWebKit;
     }
 
-    function maybeShowInstallPopup() {
-      if (isAlreadyInstalled() || installDismissedThisSession || screenState !== "home") {
-        installOverlay.classList.add("is-hidden");
-        return;
-      }
+    function renderInstallPopupContent() {
       const subtitleEl = document.getElementById("installSubtitle");
       const btnRowEl = document.getElementById("installBtnRow");
 
@@ -880,12 +876,25 @@
           <button type="button" class="btn-secondary" onclick="dismissInstallPopup()">Later</button>
           <button type="button" class="btn-primary" id="installConfirmBtn" onclick="triggerInstall()">Download</button>
         `;
-        installOverlay.classList.remove("is-hidden");
       } else if (isIosSafari()) {
         subtitleEl.textContent = "Tap Share in Safari, then choose \"Add to Home Screen\" for offline play.";
         btnRowEl.innerHTML = `<button type="button" class="btn-primary" onclick="dismissInstallPopup()">Got It</button>`;
-        installOverlay.classList.remove("is-hidden");
+      } else {
+        subtitleEl.textContent = "Open browser menu and choose \"Install app\" or \"Add to Home Screen\" for offline play.";
+        btnRowEl.innerHTML = `
+          <button type="button" class="btn-secondary" onclick="dismissInstallPopup()">Later</button>
+          <button type="button" class="btn-primary" onclick="dismissInstallPopup()">OK</button>
+        `;
       }
+    }
+
+    function maybeShowInstallPopup() {
+      if (isAlreadyInstalled() || installDismissedThisSession || screenState !== "home") {
+        installOverlay.classList.add("is-hidden");
+        return;
+      }
+      renderInstallPopupContent();
+      installOverlay.classList.remove("is-hidden");
     }
 
     function dismissInstallPopup() {
@@ -905,7 +914,7 @@
       if (result.outcome === "accepted") {
         installOverlay.classList.add("is-hidden");
       } else {
-        dismissInstallPopup();
+        renderInstallPopupContent();
       }
     }
 
