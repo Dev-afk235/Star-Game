@@ -1,4 +1,4 @@
-const CACHE_NAME = "red-star-glass-v5";
+const CACHE_NAME = "red-star-glass-v6";
 const ASSETS = [
   "./",
   "./index.html",
